@@ -19,12 +19,10 @@
       <h1>Nosso<br><span>Financeiro.</span></h1>
       <p class="muted">Um lugar só para organizar os planos de Bruno e Lilian.</p>
       <form id="auth-form" class="panel auth-panel">
-        <h2 id="auth-title">Entrar na sua conta</h2>
-        <label>E-mail<input id="auth-email" type="email" autocomplete="email" placeholder="voce@email.com" required></label>
-        <label>Senha<input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Mínimo de 6 caracteres" required></label>
+        <h2>Acessar o controle</h2>
+        <label>Código de acesso<input id="auth-code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Digite seu código" minlength="6" required></label>
         <button class="primary-btn" id="auth-submit">Entrar</button>
-        <button class="text-btn" type="button" id="auth-toggle">Criar uma conta</button>
-        <p class="tiny muted" id="auth-note">Cada um terá seu próprio acesso. Os dados poderão ser compartilhados pelo mesmo grupo familiar após a configuração.</p>
+        <p class="tiny muted">Bruno e Lilian têm códigos individuais. Depois do primeiro acesso, este aparelho permanecerá conectado.</p>
         <p class="status" id="auth-status" role="status"></p>
       </form>
       <p class="tiny muted center">Privado • Compartilhado com convite • Feito para celular</p>
@@ -72,7 +70,7 @@
           <h3>Novo ganho</h3>
           <label>Descrição<input name="description" placeholder="Ex.: Salário" required maxlength="90"></label>
           <div class="form-grid"><label>Valor (R$)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" required></label><label>Data<input name="entry_date" type="date" required></label></div>
-          <div class="form-grid"><label>Categoria<select name="category"><option>Salário</option><option>Renda extra</option><option>Freelance</option><option>Investimentos</option><option>Outros</option></select></label><label>Responsável<select name="person"><option>Bruno</option><option>Lilian</option><option>Compartilhado</option></select></label></div>
+          <div class="form-grid"><label>Categoria<select name="category"><option>Salário</option><option>Renda extra</option><option>Freelance</option><option>Investimentos</option><option>Outros</option></select></label></div>
           <label class="check-line"><input name="recurring" type="checkbox"> Repetir mensalmente</label>
           <button class="primary-btn">Salvar ganho</button><p class="status" id="income-status"></p>
         </form>
@@ -86,7 +84,7 @@
           <h3>Novo gasto</h3>
           <label>Descrição<input name="description" placeholder="Ex.: Mercado" required maxlength="90"></label>
           <div class="form-grid"><label>Valor (R$)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" required></label><label>Data<input name="entry_date" type="date" required></label></div>
-          <div class="form-grid"><label>Categoria<select name="category"><option>Moradia</option><option>Mercado</option><option>Transporte</option><option>Contas</option><option>Saúde</option><option>Educação</option><option>Lazer</option><option>Compras</option><option>Cartão de crédito</option><option>Outros</option></select></label><label>Responsável<select name="person"><option>Bruno</option><option>Lilian</option><option>Compartilhado</option></select></label></div>
+          <div class="form-grid"><label>Categoria<select name="category"><option>Moradia</option><option>Mercado</option><option>Transporte</option><option>Contas</option><option>Saúde</option><option>Educação</option><option>Lazer</option><option>Compras</option><option>Cartão de crédito</option><option>Outros</option></select></label></div>
           <label class="check-line"><input name="recurring" type="checkbox"> Repetir mensalmente</label>
           <button class="primary-btn">Salvar gasto</button><p class="status" id="expense-status"></p>
         </form>
