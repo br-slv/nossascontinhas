@@ -1,6 +1,12 @@
 // 1) Preencha com as credenciais do seu projeto Supabase (Settings > API).
 const SUPABASE_URL = "COLE_A_URL_DO_SUPABASE";
 const SUPABASE_ANON_KEY = "COLE_A_CHAVE_ANON_PUBLICA";
+// Contas internas fixas. Os códigos (senhas) são cadastrados no Supabase,
+// nunca escritos neste arquivo.
+const ACCESS_ACCOUNTS = [
+  { email: "bruno@exemplo.com", person: "Bruno" },
+  { email: "lilian@exemplo.com", person: "Lilian" }
+];
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("COLE_") && !SUPABASE_ANON_KEY.includes("COLE_");
 const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -8,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const money = (n) => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(n)||0);
 const today = () => new Date().toISOString().slice(0,10);
 let currentMonth = new Date(new Date().getFullYear(),new Date().getMonth(),1);
-let entries = [], goals = [], recurring = [], user = null, signupMode = false;
+let entries = [], goals = [], recurring = [], user = null, householdId = null, currentPerson = null;
 
 function monthKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`;}
 function monthLabel(date){return date.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});}
@@ -20,17 +26,21 @@ function showApp(isIn){$("auth-screen").hidden=isIn;$("app-screen").hidden=!isIn
 
 async function authSubmit(event){
   event.preventDefault();
-  if(!db){setStatus("auth-status","Configure primeiro a URL e a chave do Supabase no arquivo app.js. Veja o README.");return;}
-  const email=$("auth-email").value.trim(),password=$("auth-password").value;
-  $("auth-submit").disabled=true;setStatus("auth-status","Aguarde...");
-  const result=signupMode?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});
+  if(!db){setStatus("auth-status","Configure a URL e a chave pública do Supabase no app.js. Veja o README.");return;}
+  const code=$("auth-code").value.trim();
+  $("auth-submit").disabled=true;setStatus("auth-status","Verificando código...");
+  let success=null;
+  for(const account of ACCESS_ACCOUNTS){
+    const result=await db.auth.signInWithPassword({email:account.email,password:code});
+    if(!result.error){success={...result.data,person:account.person};break;}
+  }
   $("auth-submit").disabled=false;
-  if(result.error){setStatus("auth-status",result.error.message);return;}
-  if(signupMode&&!result.data.session){setStatus("auth-status","Conta criada! Confirme seu e-mail e depois entre.");return;}
-  setStatus("auth-status","");await loadSession();
+  if(!success){setStatus("auth-status","Código inválido. Confira e tente novamente.");return;}
+  $("auth-code").value="";setStatus("auth-status","");
+  currentPerson=success.person;
+  await loadSession();
 }
 $("auth-form").addEventListener("submit",authSubmit);
-$("auth-toggle").addEventListener("click",()=>{signupMode=!signupMode;$("auth-title").textContent=signupMode?"Criar sua conta":"Entrar na sua conta";$("auth-submit").textContent=signupMode?"Criar conta":"Entrar";$("auth-toggle").textContent=signupMode?"Já tenho uma conta":"Criar uma conta";$("auth-password").setAttribute("autocomplete",signupMode?"new-password":"current-password");setStatus("auth-status","");});
 $("logout-btn").addEventListener("click",async()=>{if(db)await db.auth.signOut();user=null;showApp(false);});
 async function loadSession(){
   if(!db){showApp(false);return;}
@@ -39,21 +49,24 @@ async function loadSession(){
 }
 async function refreshData(){
   if(!user)return;
+  const {data:membership,error:membershipError}=await db.from("household_members").select("household_id,person").eq("user_id",user.id).single();
+  if(membershipError||!membership){toast("Este acesso ainda não foi vinculado ao grupo familiar. Confira o README.");return;}
+  householdId=membership.household_id;currentPerson=membership.person;
   const [e,g]=await Promise.all([
-    db.from("entries").select("*").order("entry_date",{ascending:false}),
-    db.from("goals").select("*").order("created_at",{ascending:false})
+    db.from("entries").select("*").eq("household_id",householdId).order("entry_date",{ascending:false}),
+    db.from("goals").select("*").eq("household_id",householdId).order("created_at",{ascending:false})
   ]);
   if(e.error||g.error){toast("Não foi possível carregar os dados. Confira o SQL e as políticas RLS.");console.error(e.error,g.error);return;}
   entries=e.data||[];goals=g.data||[];recurring=entries.filter(x=>x.recurring);renderAll();
 }
 async function insertEntry(type,form,statusId){
-  const fd=new FormData(form),payload={user_id:user.id,type,description:fd.get("description").trim(),amount:Number(fd.get("amount")),entry_date:fd.get("entry_date"),category:fd.get("category"),person:fd.get("person"),recurring:fd.get("recurring")==="on"};
+  const fd=new FormData(form),payload={user_id:user.id,household_id:householdId,type,description:fd.get("description").trim(),amount:Number(fd.get("amount")),entry_date:fd.get("entry_date"),category:fd.get("category"),person:currentPerson,recurring:fd.get("recurring")==="on"};
   const {error}=await db.from("entries").insert(payload);
   if(error){setStatus(statusId,error.message);return;}
   form.reset();form.elements.entry_date.value=today();setStatus(statusId,"Salvo com sucesso.");await refreshData();toast("Lançamento salvo!");
 }
 ["income","expense"].forEach(kind=>{const form=$(kind+"-form");form.elements.entry_date.value=today();form.addEventListener("submit",e=>{e.preventDefault();insertEntry(kind==="income"?"income":"expense",form,kind+"-status");});});
-$("goal-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,fd=new FormData(f);const {error}=await db.from("goals").insert({user_id:user.id,name:fd.get("name").trim(),target_amount:Number(fd.get("target_amount")),due_date:fd.get("due_date")||null});if(error){setStatus("goal-status",error.message);return;}f.reset();setStatus("goal-status","Meta criada.");await refreshData();});
+$("goal-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,fd=new FormData(f);const {error}=await db.from("goals").insert({user_id:user.id,household_id:householdId,name:fd.get("name").trim(),target_amount:Number(fd.get("target_amount")),due_date:fd.get("due_date")||null});if(error){setStatus("goal-status",error.message);return;}f.reset();setStatus("goal-status","Meta criada.");await refreshData();});
 async function deleteEntry(id){if(!confirm("Excluir este lançamento?"))return;const {error}=await db.from("entries").delete().eq("id",id);if(error){toast(error.message);return;}await refreshData();toast("Lançamento excluído.");}
 async function deleteGoal(id){if(!confirm("Excluir esta meta?"))return;const {error}=await db.from("goals").delete().eq("id",id);if(error){toast(error.message);return;}await refreshData();}
 function entryHTML(x){const inc=x.type==="income";return `<div class="entry"><div class="entry-icon">${inc?"↙":"↗"}</div><div class="entry-main"><strong>${escapeHTML(x.description)}</strong><small>${escapeHTML(x.category)} · ${escapeHTML(x.person)} · ${new Date(x.entry_date+"T12:00:00").toLocaleDateString("pt-BR")}${x.recurring?" · ↻ mensal":""}</small></div><span class="entry-amount ${inc?"positive":"negative"}">${inc?"+":"−"} ${money(x.amount)}</span><button class="small-link" aria-label="Excluir" onclick="deleteEntry('${x.id}')">×</button></div>`;}
