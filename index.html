@@ -1,327 +1,125 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Meu Controle Financeiro</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<style>
-:root {
-  --bg:#f3f5f9; --card:#fff; --primary:#3157d5;
-  --text:#202b3c; --muted:#788397; --border:#e7eaf0;
-  --green:#159b69; --red:#df4b55;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
-header{background:#17243b;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:21px;margin:0}
-header small{color:#b9c5d8}
-nav{display:flex;gap:8px;padding:15px 5%;overflow-x:auto;background:white}
-nav button{border:0;background:#edf0f7;padding:11px 17px;border-radius:8px;cursor:pointer;font-weight:bold;color:#46536b;white-space:nowrap}
-nav button.active{background:var(--primary);color:white}
-main{max-width:1250px;margin:auto;padding:22px 5%}
-.page{display:none}.page.active{display:block}
-h2{font-size:21px;margin:8px 0 18px}
-h3{font-size:16px;margin-top:0}
-.card{background:white;border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px}
-.metric{background:white;border:1px solid var(--border);border-radius:12px;padding:17px}
-.metric small{color:var(--muted)}
-.metric strong{display:block;font-size:23px;margin-top:10px}
-.green{color:var(--green)}.red{color:var(--red)}
-form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
-input,select{width:100%;padding:11px;border:1px solid #dce1eb;border-radius:7px;background:white;color:var(--text)}
-button.primary{background:var(--primary);color:white;border:0;padding:12px 18px;border-radius:7px;cursor:pointer;margin-top:13px}
-button.secondary{background:#edf0f7;color:#34415b;border:0;padding:10px 14px;border-radius:7px;cursor:pointer}
-button.danger{background:#fff0f0;color:#c33;border:0;padding:7px 10px;border-radius:6px;cursor:pointer}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:700px}
-th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);font-size:13px}
-th{color:var(--muted);background:#fafbfc}
-.pill{padding:5px 9px;border-radius:20px;font-size:11px;background:#edf0f7}
-.paid{background:#e2f6ed;color:#087c50}
-.pending{background:#fff2dc;color:#a66b08}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-.chartbox{height:290px;position:relative}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.note{font-size:12px;color:var(--muted);line-height:1.6}
-.budget-row{display:grid;grid-template-columns:1fr 140px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}
-footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
-@media(max-width:600px){main{padding:15px 4%}.metric strong{font-size:19px}header{padding:18px 4%}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10251d">
+  <meta name="description" content="Controle financeiro familiar de Bruno e Lilian">
+  <title>Nosso Financeiro</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Meu Controle Financeiro</h1>
-    <small>Organização, planejamento e inteligência financeira</small>
-  </div>
-  <small id="today"></small>
-</header>
+  <main class="shell">
+    <section id="auth-screen" class="auth-screen">
+      <div class="brand-mark">N<span>+</span></div>
+      <p class="eyebrow">FINANÇAS EM FAMÍLIA</p>
+      <h1>Nosso<br><span>Financeiro.</span></h1>
+      <p class="muted">Um lugar só para organizar os planos de Bruno e Lilian.</p>
+      <form id="auth-form" class="panel auth-panel">
+        <h2 id="auth-title">Entrar na sua conta</h2>
+        <label>E-mail<input id="auth-email" type="email" autocomplete="email" placeholder="voce@email.com" required></label>
+        <label>Senha<input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Mínimo de 6 caracteres" required></label>
+        <button class="primary-btn" id="auth-submit">Entrar</button>
+        <button class="text-btn" type="button" id="auth-toggle">Criar uma conta</button>
+        <p class="tiny muted" id="auth-note">Cada um terá seu próprio acesso. Os dados poderão ser compartilhados pelo mesmo grupo familiar após a configuração.</p>
+        <p class="status" id="auth-status" role="status"></p>
+      </form>
+      <p class="tiny muted center">Privado • Compartilhado com convite • Feito para celular</p>
+    </section>
 
-<nav>
-  <button class="active" data-page="lancamentos">Lançamentos</button>
-  <button data-page="resumo">Resumo Mensal</button>
-  <button data-page="config">Configurações</button>
-</nav>
+    <section id="app-screen" hidden>
+      <header class="topbar">
+        <div><p class="eyebrow">FINANÇAS EM FAMÍLIA</p><h1>Nosso Financeiro<span class="dot">.</span></h1></div>
+        <button class="avatar" id="logout-btn" aria-label="Sair">↗</button>
+      </header>
 
-<main>
-<section id="lancamentos" class="page active">
-  <h2>Registro de movimentações</h2>
-  <div class="card">
-    <h3>Novo lançamento</h3>
-    <form id="entryForm">
-      <div class="fields">
-        <div><label>Data</label><input type="date" id="date" required></div>
-        <div><label>Tipo</label><select id="type"><option>Receita</option><option>Despesa</option></select></div>
-        <div><label>Classificação</label><select id="classification"><option>Fixo</option><option>Variável</option><option>Investimento</option></select></div>
-        <div><label>Categoria</label><select id="category"></select></div>
-        <div><label>Descrição</label><input id="description" placeholder="Ex.: Conta de luz" required></div>
-        <div><label>Forma de Pagamento</label><select id="payment"></select></div>
-        <div><label>Status</label><select id="status"><option>Pago</option><option>Pendente</option></select></div>
-        <div><label>Valor (R$)</label><input type="number" id="amount" min="0.01" step="0.01" placeholder="0,00" required></div>
+      <div class="month-row">
+        <button class="month-arrow" id="prev-month" aria-label="Mês anterior">‹</button>
+        <div><span class="tiny muted">VISÃO DO MÊS</span><strong id="month-label">—</strong></div>
+        <button class="month-arrow" id="next-month" aria-label="Próximo mês">›</button>
       </div>
-      <button class="primary" type="submit">+ Adicionar lançamento</button>
-    </form>
-  </div>
 
-  <div class="card">
-    <h3>Histórico financeiro</h3>
-    <div class="actions">
-      <input type="month" id="filterMonth" style="max-width:190px">
-      <button class="secondary" onclick="exportCSV()">Exportar CSV</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr>
-          <th>Data</th><th>Tipo</th><th>Classificação</th><th>Categoria</th>
-          <th>Descrição</th><th>Pagamento</th><th>Status</th><th>Valor</th><th></th>
-        </tr></thead>
-        <tbody id="entries"></tbody>
-      </table>
-    </div>
-    <p class="note">Os lançamentos são salvos automaticamente neste navegador.</p>
-  </div>
-</section>
+      <section id="view-dashboard" class="view active">
+        <div class="balance-card">
+          <div class="balance-top"><span>Saldo do mês</span><span class="live-dot">● atualizado</span></div>
+          <strong id="balance-total">R$ 0,00</strong>
+          <div class="balance-foot"><span>O que sobra depois dos gastos</span><span id="balance-caption">—</span></div>
+        </div>
+        <div class="summary-grid">
+          <article class="metric"><span class="metric-icon income-icon">↙</span><span class="metric-label">Entradas</span><strong id="income-total">R$ 0,00</strong><small id="income-count">0 lançamentos</small></article>
+          <article class="metric"><span class="metric-icon expense-icon">↗</span><span class="metric-label">Saídas</span><strong id="expense-total">R$ 0,00</strong><small id="expense-count">0 lançamentos</small></article>
+        </div>
+        <section class="panel">
+          <div class="section-heading"><div><p class="eyebrow">PARA ONDE VAI</p><h2>Gastos por categoria</h2></div></div>
+          <div id="category-chart" class="category-chart"><p class="muted">Adicione gastos para ver o gráfico.</p></div>
+        </section>
+        <section class="panel">
+          <div class="section-heading"><div><p class="eyebrow">ACOMPANHAMENTO</p><h2>Meta de economia</h2></div><button class="small-link" data-go="goals">Ver metas</button></div>
+          <div id="goal-summary"><p class="muted">Crie uma meta para acompanhar o progresso.</p></div>
+        </section>
+        <section class="panel">
+          <div class="section-heading"><div><p class="eyebrow">MOVIMENTAÇÕES</p><h2>Últimos lançamentos</h2></div></div>
+          <div id="recent-list" class="entry-list"><p class="muted">Nenhum lançamento neste mês.</p></div>
+        </section>
+      </section>
 
-<section id="resumo" class="page">
-  <h2>Resumo mensal</h2>
-  <div class="card">
-    <label>Selecione o mês de análise</label>
-    <input type="month" id="summaryMonth" style="max-width:220px">
-  </div>
-  <div class="cards">
-    <div class="metric"><small>Receitas do mês</small><strong class="green" id="revenue">R$ 0,00</strong></div>
-    <div class="metric"><small>Despesas pagas</small><strong class="red" id="paid">R$ 0,00</strong></div>
-    <div class="metric"><small>Despesas pendentes</small><strong id="pending">R$ 0,00</strong></div>
-    <div class="metric"><small>Total de despesas</small><strong id="expenses">R$ 0,00</strong></div>
-    <div class="metric"><small>Saldo final</small><strong id="balance">R$ 0,00</strong></div>
-  </div>
+      <section id="view-income" class="view">
+        <div class="page-heading"><p class="eyebrow">DINHEIRO QUE ENTRA</p><h2>Ganhos</h2><p class="muted">Salários, renda extra e outros recebimentos.</p></div>
+        <form id="income-form" class="panel entry-form">
+          <h3>Novo ganho</h3>
+          <label>Descrição<input name="description" placeholder="Ex.: Salário" required maxlength="90"></label>
+          <div class="form-grid"><label>Valor (R$)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" required></label><label>Data<input name="entry_date" type="date" required></label></div>
+          <div class="form-grid"><label>Categoria<select name="category"><option>Salário</option><option>Renda extra</option><option>Freelance</option><option>Investimentos</option><option>Outros</option></select></label><label>Responsável<select name="person"><option>Bruno</option><option>Lilian</option><option>Compartilhado</option></select></label></div>
+          <label class="check-line"><input name="recurring" type="checkbox"> Repetir mensalmente</label>
+          <button class="primary-btn">Salvar ganho</button><p class="status" id="income-status"></p>
+        </form>
+        <div class="section-heading list-heading"><h3>Ganhos deste mês</h3><span class="tiny muted" id="income-list-total"></span></div>
+        <div id="income-list" class="entry-list panel"></div>
+      </section>
 
-  <div class="card" style="margin-top:18px">
-    <h3>Orçamento x Realizado por categoria</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr>
-          <th>Categoria</th><th>Orçado</th><th>Pago</th><th>Pendente</th>
-          <th>Realizado</th><th>Saldo do orçamento</th><th>% da renda</th>
-        </tr></thead>
-        <tbody id="categorySummary"></tbody>
-      </table>
-    </div>
-    <p class="note">Saldo do orçamento = Orçado menos despesas pagas e pendentes. Percentual = gasto total da categoria dividido pela receita do mês.</p>
-  </div>
+      <section id="view-expenses" class="view">
+        <div class="page-heading"><p class="eyebrow">DINHEIRO QUE SAI</p><h2>Gastos</h2><p class="muted">Registre as despesas da casa e pessoais.</p></div>
+        <form id="expense-form" class="panel entry-form">
+          <h3>Novo gasto</h3>
+          <label>Descrição<input name="description" placeholder="Ex.: Mercado" required maxlength="90"></label>
+          <div class="form-grid"><label>Valor (R$)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" required></label><label>Data<input name="entry_date" type="date" required></label></div>
+          <div class="form-grid"><label>Categoria<select name="category"><option>Moradia</option><option>Mercado</option><option>Transporte</option><option>Contas</option><option>Saúde</option><option>Educação</option><option>Lazer</option><option>Compras</option><option>Cartão de crédito</option><option>Outros</option></select></label><label>Responsável<select name="person"><option>Bruno</option><option>Lilian</option><option>Compartilhado</option></select></label></div>
+          <label class="check-line"><input name="recurring" type="checkbox"> Repetir mensalmente</label>
+          <button class="primary-btn">Salvar gasto</button><p class="status" id="expense-status"></p>
+        </form>
+        <div class="section-heading list-heading"><h3>Gastos deste mês</h3><span class="tiny muted" id="expense-list-total"></span></div>
+        <div id="expense-list" class="entry-list panel"></div>
+      </section>
 
-  <div class="charts">
-    <div class="card">
-      <h3>Distribuição das despesas</h3>
-      <div class="chartbox"><canvas id="pieChart"></canvas></div>
-    </div>
-    <div class="card">
-      <h3>Orçado x Realizado</h3>
-      <div class="chartbox"><canvas id="barChart"></canvas></div>
-    </div>
-  </div>
-</section>
+      <section id="view-recurring" class="view">
+        <div class="page-heading"><p class="eyebrow">NO AUTOMÁTICO</p><h2>Recorrentes</h2><p class="muted">Veja os lançamentos marcados para repetir mensalmente.</p></div>
+        <div id="recurring-list" class="entry-list panel"><p class="muted">Nenhum lançamento recorrente ainda.</p></div>
+        <p class="tiny muted">Nesta primeira versão, a recorrência fica cadastrada como lembrete. A geração automática dos próximos lançamentos será ativada na próxima etapa.</p>
+      </section>
 
-<section id="config" class="page">
-  <h2>Configurações</h2>
-  <div class="card">
-    <h3>Metas mensais por categoria</h3>
-    <p class="note">Defina quanto pretende gastar em cada categoria. Os valores serão utilizados no resumo mensal.</p>
-    <div id="budgets"></div>
-    <button class="primary" onclick="saveBudgets()">Salvar orçamentos</button>
-  </div>
-  <div class="card">
-    <h3>Categorias utilizadas</h3>
-    <p id="categoryList" class="note"></p>
-    <h3>Formas de pagamento</h3>
-    <p id="paymentList" class="note"></p>
-    <h3>Classificações</h3>
-    <p class="note">Fixo, Variável e Investimento.</p>
-  </div>
-  <div class="card">
-    <h3>Dados</h3>
-    <button class="secondary" onclick="exportCSV()">Baixar lançamentos CSV</button>
-    <button class="danger" onclick="clearData()">Apagar todos os dados</button>
-    <p class="note">Faça cópias periódicas dos seus dados. O armazenamento local não sincroniza automaticamente entre dispositivos.</p>
-  </div>
-</section>
-</main>
-<footer>Meu Controle Financeiro • Planejamento pessoal</footer>
+      <section id="view-goals" class="view">
+        <div class="page-heading"><p class="eyebrow">PLANOS EM COMUM</p><h2>Metas</h2><p class="muted">Definam objetivos e acompanhem o quanto já conseguiram guardar.</p></div>
+        <form id="goal-form" class="panel entry-form">
+          <h3>Nova meta de economia</h3>
+          <label>Nome da meta<input name="name" placeholder="Ex.: Reserva de emergência" required maxlength="80"></label>
+          <div class="form-grid"><label>Valor desejado (R$)<input name="target_amount" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="5000"></label><label>Prazo<input name="due_date" type="date"></label></div>
+          <button class="primary-btn">Criar meta</button><p class="status" id="goal-status"></p>
+        </form>
+        <div id="goals-list" class="goal-list"></div>
+      </section>
 
-<script>
-const categories = ["Moradia","Alimentação","Transporte","Saúde","Lazer","Educação","Assinaturas","Outros"];
-const payments = ["Pix","Débito","Crédito à vista","Crédito parcelado","Dinheiro"];
-const money = n => Number(n || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-const today = new Date();
-const monthNow = today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0");
-const dateToday = today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
-
-let data = JSON.parse(localStorage.getItem("financeEntries") || "[]");
-let budgets = JSON.parse(localStorage.getItem("financeBudgets") || "{}");
-let pieChart, barChart;
-
-function save(){
-  localStorage.setItem("financeEntries",JSON.stringify(data));
-  localStorage.setItem("financeBudgets",JSON.stringify(budgets));
-}
-function setup(){
-  document.getElementById("today").textContent=today.toLocaleDateString("pt-BR");
-  document.getElementById("date").value=dateToday;
-  document.getElementById("summaryMonth").value=monthNow;
-  document.getElementById("filterMonth").value=monthNow;
-  document.getElementById("category").innerHTML=categories.map(c=>`<option>${c}</option>`).join("");
-  document.getElementById("payment").innerHTML=payments.map(p=>`<option>${p}</option>`).join("");
-  document.getElementById("categoryList").textContent=categories.join(" • ");
-  document.getElementById("paymentList").textContent=payments.join(" • ");
-  document.getElementById("budgets").innerHTML=categories.map(c=>`
-    <div class="budget-row"><label>${c}</label>
-    <input type="number" min="0" step="0.01" id="budget-${c}" value="${budgets[c]||0}"></div>
-  `).join("");
-  render();
-}
-document.querySelectorAll("nav button").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
-    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(btn.dataset.page).classList.add("active");
-    render();
-  });
-});
-document.getElementById("entryForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const item={
-    id:Date.now(),date:document.getElementById("date").value,
-    type:document.getElementById("type").value,
-    classification:document.getElementById("classification").value,
-    category:document.getElementById("category").value,
-    description:document.getElementById("description").value.trim(),
-    payment:document.getElementById("payment").value,
-    status:document.getElementById("status").value,
-    amount:Number(document.getElementById("amount").value)
-  };
-  if(!item.date || !item.description || item.amount<=0)return;
-  data.push(item);save();e.target.reset();
-  document.getElementById("date").value=dateToday;
-  render();
-});
-function removeEntry(id){
-  if(confirm("Deseja excluir este lançamento?")){
-    data=data.filter(x=>x.id!==id);save();render();
-  }
-}
-function selectedMonth(){return document.getElementById("summaryMonth").value||monthNow}
-function monthly(){return data.filter(x=>x.date.startsWith(selectedMonth()))}
-function renderEntries(){
-  const m=document.getElementById("filterMonth").value;
-  const list=data.filter(x=>!m||x.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));
-  document.getElementById("entries").innerHTML=list.map(x=>`
-    <tr>
-      <td>${x.date.split("-").reverse().join("/")}</td>
-      <td>${x.type}</td><td>${x.classification}</td><td>${x.category}</td>
-      <td>${escapeHTML(x.description)}</td><td>${x.payment}</td>
-      <td><span class="pill ${x.status==="Pago"?"paid":"pending"}">${x.status}</span></td>
-      <td>${money(x.amount)}</td>
-      <td><button class="danger" onclick="removeEntry(${x.id})">Excluir</button></td>
-    </tr>`).join("")||'<tr><td colspan="9">Nenhum lançamento encontrado.</td></tr>';
-}
-function escapeHTML(s){
-  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function renderSummary(){
-  const list=monthly();
-  const sum=(type,status)=>list.filter(x=>x.type===type&&(!status||x.status===status)).reduce((a,x)=>a+x.amount,0);
-  const revenue=sum("Receita");
-  const paid=sum("Despesa","Pago");
-  const pending=sum("Despesa","Pendente");
-  const expenses=paid+pending;
-  const balance=revenue-expenses;
-  document.getElementById("revenue").textContent=money(revenue);
-  document.getElementById("paid").textContent=money(paid);
-  document.getElementById("pending").textContent=money(pending);
-  document.getElementById("expenses").textContent=money(expenses);
-  const balanceEl=document.getElementById("balance");
-  balanceEl.textContent=money(balance);
-  balanceEl.className=balance<0?"red":"green";
-
-  const totals=categories.map(c=>{
-    const items=list.filter(x=>x.type==="Despesa"&&x.category===c);
-    const p=items.filter(x=>x.status==="Pago").reduce((a,x)=>a+x.amount,0);
-    const pend=items.filter(x=>x.status==="Pendente").reduce((a,x)=>a+x.amount,0);
-    return {c,b:Number(budgets[c]||0),p,pend,total:p+pend};
-  });
-  document.getElementById("categorySummary").innerHTML=totals.map(x=>`
-    <tr>
-      <td>${x.c}</td><td>${money(x.b)}</td><td>${money(x.p)}</td>
-      <td>${money(x.pend)}</td><td>${money(x.total)}</td>
-      <td class="${x.b-x.total<0?'red':'green'}">${money(x.b-x.total)}</td>
-      <td>${revenue?((x.total/revenue)*100).toFixed(1).replace(".",",")+"%":"0,0%"}</td>
-    </tr>`).join("");
-  renderCharts(totals);
-}
-function renderCharts(totals){
-  if(typeof Chart==="undefined")return;
-  if(pieChart)pieChart.destroy();
-  if(barChart)barChart.destroy();
-  const nonzero=totals.filter(x=>x.total>0);
-  pieChart=new Chart(document.getElementById("pieChart"),{
-    type:"doughnut",
-    data:{labels:nonzero.map(x=>x.c),datasets:[{data:nonzero.map(x=>x.total),backgroundColor:["#3157d5","#20a779","#f1a94b","#e45a65","#8064c8","#40a9c5","#b17b55","#8291a8"]}]},
-    options:{responsive:true,maintainAspectRatio:false}
-  });
-  barChart=new Chart(document.getElementById("barChart"),{
-    type:"bar",
-    data:{labels:totals.map(x=>x.c),datasets:[
-      {label:"Orçado",data:totals.map(x=>x.b),backgroundColor:"#aebce9"},
-      {label:"Realizado",data:totals.map(x=>x.total),backgroundColor:"#3157d5"}
-    ]},
-    options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}
-  });
-}
-function saveBudgets(){
-  categories.forEach(c=>budgets[c]=Math.max(0,Number(document.getElementById("budget-"+c).value)||0));
-  save();render();alert("Orçamentos salvos!");
-}
-function render(){renderEntries();renderSummary();}
-function exportCSV(){
-  const header=["Data","Tipo","Classificação","Categoria","Descrição","Forma de Pagamento","Status","Valor (R$)"];
-  const rows=data.map(x=>[x.date.split("-").reverse().join("/"),x.type,x.classification,x.category,x.description,x.payment,x.status,x.amount.toFixed(2).replace(".",",")]);
-  const csv=[header,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
-  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="controle-financeiro.csv";a.click();URL.revokeObjectURL(a.href);
-}
-function clearData(){
-  if(confirm("Isso apagará todos os lançamentos e orçamentos deste navegador. Continuar?")){
-    data=[];budgets={};save();setup();
-  }
-}
-document.getElementById("summaryMonth").addEventListener("change",renderSummary);
-document.getElementById("filterMonth").addEventListener("change",renderEntries);
-setup();
-</script>
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        <button class="nav-item selected" data-view="dashboard"><span>⌂</span><small>Resumo</small></button>
+        <button class="nav-item" data-view="income"><span>＋</span><small>Ganhos</small></button>
+        <button class="nav-item" data-view="expenses"><span>－</span><small>Gastos</small></button>
+        <button class="nav-item" data-view="recurring"><span>↻</span><small>Fixos</small></button>
+        <button class="nav-item" data-view="goals"><span>◎</span><small>Metas</small></button>
+      </nav>
+    </section>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
 </body>
 </html>
