@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanças da Casa — Bruno e Família</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- PRIMEIRO ACESSO: pede o nome uma só vez por dispositivo -->
+  <div id="modalNome" class="modal" hidden>
+    <div class="modal-caixa">
+      <h2>👋 Olá! Quem está usando?</h2>
+      <p>Digite seu nome. Ele vai aparecer em todos os registros que <strong>você</strong> fizer neste aparelho.</p>
+      <p class="explicacao">Ele fica salvo neste navegador para sempre, então você só precisa digitar <strong>uma vez</strong>. Em outro celular ou computador, ele será pedido de novo — uma vez em cada aparelho.</p>
+      <form id="formNome">
+        <label for="inputNome">Seu nome *</label>
+        <input id="inputNome" type="text" placeholder="Ex.: Bruno" required maxlength="30" autocomplete="name">
+        <button type="submit" class="botao">Salvar meu nome e começar</button>
+      </form>
+      <p class="explicacao">Exemplo: se você digitar “Bruno”, os registros vão aparecer como “Registrado por Bruno”.</p>
+    </div>
+  </div>
+
+  <header class="topo">
+    <div class="container topo-linha">
+      <div>
+        <h1>🏠 Finanças da Casa</h1>
+        <p class="subtitulo">O que entra, o que sai — tudo em um só lugar, simples de entender.</p>
+      </div>
+      <div class="usuario">
+        <span>Olá, <strong id="nomeUsuario">...</strong></span>
+        <button type="button" id="btnTrocarNome" class="botao-claro">Trocar nome</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card como-usar">
+      <h2>Como usar em 3 passos</h2>
+      <ol>
+        <li><strong>1. Registre</strong> na aba certa: <strong>Entradas</strong> para o dinheiro que entra, <strong>Saídas</strong> para o que sai.</li>
+        <li><strong>2. Confira o Resumo:</strong> saldo, totais e o gráfico interativo. Toque em uma parte do gráfico para ver os detalhes.</li>
+        <li><strong>3. Revise no fim do mês</strong> e veja onde dá para economizar.</li>
+      </ol>
+      <p class="dica">💡 <strong>Regra 50 / 30 / 20:</strong> até 50% com necessidades (moradia, contas, mercado), 30% com desejos (lazer) e 20% para guardar ou pagar dívidas.</p>
+    </section>
+
+    <!-- FILTRO GLOBAL -->
+    <section class="card filtro-global">
+      <div class="linha">
+        <div class="campo">
+          <label for="filtroMes">Mês que você está vendo</label>
+          <input id="filtroMes" type="month">
+        </div>
+        <div class="campo">
+          <label>&nbsp;</label>
+          <div>
+            <button type="button" class="botao secundario" id="btnExportar">Exportar CSV</button>
+            <button type="button" class="botao secundario" id="btnExemplo">Ver com exemplo</button>
+            <button type="button" class="botao perigo" id="btnLimpar">Apagar tudo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABAS -->
+    <nav class="abas" aria-label="Abas do sistema">
+      <button type="button" class="aba ativa" data-aba="resumo">📊 Resumo</button>
+      <button type="button" class="aba" data-aba="entradas">💰 Entradas</button>
+      <button type="button" class="aba" data-aba="saidas">💸 Saídas</button>
+    </nav>
+
+    <!-- ABA RESUMO -->
+    <section id="aba-resumo" class="painel-aba">
+      <div class="resumo">
+        <div class="cartao saldo">
+          <span>Saldo do mês</span>
+          <strong id="saldoTotal">R$ 0,00</strong>
+          <small>Entradas − Saídas</small>
+        </div>
+        <div class="cartao entrada">
+          <span>💰 Entradas</span>
+          <strong id="totalEntradas">R$ 0,00</strong>
+          <small id="qtdEntradas">0 registros</small>
+        </div>
+        <div class="cartao saida">
+          <span>💸 Saídas</span>
+          <strong id="totalSaidas">R$ 0,00</strong>
+          <small id="qtdSaidas">0 registros</small>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📊 Gráfico interativo — onde foi o dinheiro?</h2>
+        <p class="explicacao">Escolha o que quer ver. <strong>Passe o mouse ou toque</strong> em uma fatia para ver o valor. <strong>Clique</strong> em uma fatia ou na legenda para ver todos os registros daquela categoria.</p>
+        <div class="botoes-grafico">
+          <button type="button" id="btnGrafSaidas" class="botao-grafico ativo saida">Ver Saídas — onde gastamos</button>
+          <button type="button" id="btnGrafEntradas" class="botao-grafico entrada">Ver Entradas — de onde veio</button>
+        </div>
+        <div class="grafico-wrap">
+          <div class="grafico-area">
+            <canvas id="graficoPizza" width="320" height="320"></canvas>
+            <div id="tooltipGrafico" class="tooltip" hidden></div>
+            <div id="centroGrafico" class="centro-grafico"></div>
+          </div>
+          <div class="legenda" id="legendaGrafico"></div>
+        </div>
+        <div id="detalheGrafico" class="detalhe"></div>
+      </div>
+
+      <div class="card">
+        <h2>📋 Todos os registros do mês</h2>
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>O que foi</th><th>Categoria</th><th>Quem registrou</th><th>Tipo</th><th>Valor</th><th></th></tr></thead>
+            <tbody id="listaTodos"></tbody>
+          </table>
+          <p id="vazioTodos" class="vazio">Nenhum registro neste mês. Vá na aba Entradas ou Saídas e adicione o primeiro.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA ENTRADAS -->
+    <section id="aba-entradas" class="painel-aba" hidden>
+      <div class="card">
+        <h2>💰 Registrar uma entrada</h2>
+        <p class="explicacao">Dinheiro que entra: salário, renda extra, reembolso, venda, etc. Vai ser registrado como <strong id="quemEntrada">você</strong>.</p>
+        <form id="formEntrada">
+          <div class="campo"><label for="descEntrada">O que entrou? *</label><input id="descEntrada" type="text" placeholder="Ex.: Salário, Freelance, Venda" required></div>
+          <div class="linha">
+            <div class="campo"><label for="valorEntrada">Valor (R$) *</label><input id="valorEntrada" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
+            <div class="campo"><label for="dataEntrada">Data *</label><input id="dataEntrada" type="date" required></div>
+            <div class="campo"><label for="catEntrada">Categoria *</label>
+              <select id="catEntrada"><option>Salário</option><option>Extra</option><option>Reembolso</option><option>Venda</option><option>Outros</option></select>
+            </div>
+          </div>
+          <button type="submit" class="botao">Salvar entrada</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Entradas do mês — <span id="totalEntradasAba">R$ 0,00</span></h2>
+        <div class="tabela-wrap">
+          <table><thead><tr><th>Data</th><th>O que foi</th><th>Categoria</th><th>Quem registrou</th><th>Valor</th><th></th></tr></thead><tbody id="listaEntradas"></tbody></table>
+          <p id="vazioEntradas" class="vazio">Nenhuma entrada neste mês.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA SAÍDAS -->
+    <section id="aba-saidas" class="painel-aba" hidden>
+      <div class="card">
+        <h2>💸 Registrar uma saída</h2>
+        <p class="explicacao">Dinheiro que sai: aluguel, mercado, contas, transporte, lazer. Vai ser registrado como <strong id="quemSaida">você</strong>.</p>
+        <form id="formSaida">
+          <div class="campo"><label for="descSaida">O que foi pago? *</label><input id="descSaida" type="text" placeholder="Ex.: Aluguel, Mercado, Conta de luz" required></div>
+          <div class="linha">
+            <div class="campo"><label for="valorSaida">Valor (R$) *</label><input id="valorSaida" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
+            <div class="campo"><label for="dataSaida">Data *</label><input id="dataSaida" type="date" required></div>
+            <div class="campo"><label for="catSaida">Categoria *</label>
+              <select id="catSaida"><option>Moradia</option><option>Contas fixas</option><option>Alimentação</option><option>Transporte</option><option>Saúde</option><option>Educação</option><option>Lazer</option><option>Outros</option></select>
+            </div>
+          </div>
+          <button type="submit" class="botao vermelho">Salvar saída</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Saídas do mês — <span id="totalSaidasAba">R$ 0,00</span></h2>
+        <div class="tabela-wrap">
+          <table><thead><tr><th>Data</th><th>O que foi</th><th>Categoria</th><th>Quem registrou</th><th>Valor</th><th></th></tr></thead><tbody id="listaSaidas"></tbody></table>
+          <p id="vazioSaidas" class="vazio">Nenhuma saída neste mês.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Seu nome e os registros ficam salvos neste navegador, neste aparelho. Cada aparelho pede o nome uma única vez, no primeiro acesso.</p>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
